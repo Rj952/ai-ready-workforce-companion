@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI-Ready: Interactive Companion App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body, #root { height: 100%; width: 100%; }
+  body { background: #0B0D11; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(212,160,23,0.2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(212,160,23,0.4); }
+  textarea:focus { border-color: rgba(212,160,23,0.3) !important; }
+  button:hover { opacity: 0.9; }
+  input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ────────────────────────────────────────────────────────────────
+const MODULES = [
+  {
+    id: 1,
+    title: "AI Foundations for the Workplace",
+    duration: "4.75 Hours",
+    weeks: "1–2",
+    icon: "⚡",
+    color: "#D4A017",
+    units: [
+      "What Is Artificial Intelligence?",
+      "AI Capabilities and Limitations",
+      "Introduction to Prompt Engineering",
+      "Hands-On AI Tool Exploration",
+      "Evaluating and Selecting AI Tools",
+      "Beyond Text — Multimodal AI",
+    ],
+    keyTakeaways: [
+      "AI is a broad category of systems that perform tasks requiring human thinking — language, pattern recognition, decision-making.",
+      "The CRAFT methodology (Context, Role, Action, Format, Threshold) structures prompts for consistently better outputs.",
+      "No single AI tool is best — effective professionals know 2-3 tools well enough to choose the right one per task.",
+      "AI in 2026 is multimodal: text, images, video, audio, and code generation all follow structured prompting principles.",
+    ],
+    bookRef: "See Module 1, Units 1.1–1.6 (pp. varies) for complete vocabulary tables, capability testing labs, and tool comparison matrices.",
+  },
+  {
+    id: 2,
+    title: "Critical AI Awareness & Ethics",
+    duration: "4.5 Hours",
+    weeks: "3–4",
+    icon: "🛡️",
+    color: "#C0392B",
+    units: [
+      "Understanding AI Bias in the Workplace",
+      "Evaluating AI Outputs with ACRE",
+      "Data Protection and Compliance",
+      "The CARE Framework for Ethical AI Use",
+      "Why AI Literacy Matters for Every Worker",
+      "When NOT to Use AI",
+    ],
+    keyTakeaways: [
+      "AI bias is a daily workplace reality — systems inherit patterns, preferences, and prejudices from historical data.",
+      "Never use AI output without checking it first. The ACRE framework takes under 2 minutes for routine tasks.",
+      "Every input to an AI tool may be stored, analyzed, and used to train future models — protect confidential information.",
+      "Sometimes the right answer is to NOT use AI at all. The AI Decision Filter helps make this judgment call.",
+    ],
+    bookRef: "See Module 2, Units 2.1–2.6 for bias type tables, ACRE walkthroughs, data protection checklists, and the complete CARE Framework worksheet.",
+  },
+  {
+    id: 3,
+    title: "Workplace Integration Strategies",
+    duration: "5.25 Hours",
+    weeks: "5–6",
+    icon: "🔧",
+    color: "#2980B9",
+    units: [
+      "AI as a Professional Tool & Workflow Design",
+      "Process Redesign & Team AI Guidelines",
+      "Working with Agentic AI",
+      "AI for Team Collaboration & Knowledge Management",
+      "AI Beyond the Screen — Wearable & Ambient AI",
+    ],
+    keyTakeaways: [
+      "Four approaches to AI-enabled work: Human-in-the-Loop, AI-as-First-Draft, AI-for-Options, AI-for-Verification.",
+      "Agentic AI can plan multi-step tasks, use tools, and act independently — your new role is AI Supervisor.",
+      "AI is moving from something you use to something that surrounds you — wearable and ambient AI is here.",
+      "Knowledge capture, meeting intelligence, and onboarding acceleration are immediate practical applications.",
+    ],
+    bookRef: "See Module 3, Units 3.1–3.7 for the SAMR Model, Delegation Decision Framework, and Wearable AI Readiness Checklist.",
+  },
+  {
+    id: 4,
+    title: "Implementation & Leadership",
+    duration: "2.25 Hours",
+    weeks: "7–8",
+    icon: "🚀",
+    color: "#8E44AD",
+    units: [
+      "Implementation Planning & Measuring Results",
+      "The Rise of the AI-Enabled Generalist",
+      "Becoming an AI Champion",
+    ],
+    keyTakeaways: [
+      "Successful AI integration follows four phases: Preparation → Launch → Deepening → Sharing.",
+      "The most valuable workers are T-shaped: deep expertise in one area plus working knowledge across several, amplified by AI.",
+      "AI champions aren't the most technical people — they're the ones willing to experiment openly and share what they learn.",
+      "Track tools used, workflows built, and results achieved — this becomes your professional portfolio.",
+    ],
+    bookRef: "See Module 4, Units 4.1–4.4 for phased implementation templates, the AI-Enabled Generalist model, and Champion action plans.",
+  },
+  {
+    id: 5,
+    title: "AI, People & Society",
+    duration: "3 Hours",
+    weeks: "9–10",
+    icon: "🌍",
+    color: "#27AE60",
+    units: [
+      "AI Anxiety, Mental Health & Professional Identity",
+      "AI and Accessibility / Digital Inclusion",
+      "AI Governance and Your Rights as a Worker",
+      "Deepfakes, Misinformation & AI-Generated Deception",
+      "AI and Environmental Sustainability",
+    ],
+    keyTakeaways: [
+      "40% of workers feel they cannot keep up with AI. AI anxiety is real, legitimate, and addressable.",
+      "AI tools can be powerful accessibility aids — or create new barriers if outputs are inaccessible.",
+      "The EU AI Act classifies recruitment, performance evaluation, and worker monitoring AI as 'high risk.'",
+      "83% of phishing emails are now AI-generated. Deepfake fraud attempts spiked 3,000% in 2023.",
+      "Every AI query has an environmental footprint — use AI thoughtfully, not out of habit.",
+    ],
+    bookRef: "See Module 5, Units 5.1–5.5 for the S.T.O.P. Protocol, Deepfake Detection Checklist, and sustainability guidelines.",
+  },
+]; copyrighted material. The marketing team didn't verify originality.", question: "Who is responsible for AI-generated plagiarism?" },
+  { industry: "Logistics", title: "AI Route Optimization", scenario: "AI-optimized delivery routes eliminate break times, ignore difficult parking, and push unsafe speeds during weather events.", question: "Is efficiency the only goal? What human factors is the AI ignoring?" },
+  { industry: "Agriculture", title: "AI Crop Management", scenario: "AI recommends planting schedules based on large-scale commercial data. Small-scale farmers with different soil, microclimates, and budgets get poor results.", question: "How should AI tools account for diverse user contexts?" },
+];
+
+const CRAFT_ELEMENTS = [
+  { letter: "C", name: "Context", desc: "Who are you? What's the situation?", placeholder: "I am a retail manager preparing for a team meeting about Q1 performance...", color: "#D4A017" },
+  { letter: "R", name: "Role", desc: "Who should the AI be?", placeholder: "Act as an experienced business analyst with expertise in retail operations...", color: "#C0392B" },
+  { letter: "A", name: "Action", desc: "What specific output do you need?", placeholder: "Create a structured agenda with discussion points for each metric...", color: "#2980B9" },
+  { letter: "F", name: "Format", desc: "How should it look?", placeholder: "Format as a numbered list with time allocations, include space for notes...", color: "#8E44AD" },
+  { letter: "T", name: "Threshold", desc: "What quality standards apply?", placeholder: "Keep total meeting under 45 minutes, use plain language, include 2 discussion questions per section...", color: "#27AE60" },
+];
+
+const ACRE_CRITERIA = [
+  { letter: "A", name: "Accuracy", questions: ["Are the facts correct?", "Can claims be verified?", "Are statistics sourced?"] },
+  { letter: "C", name: "Completeness", questions: ["Is anything important missing?", "Are edge cases addressed?", "Is context sufficient?"] },
+  { letter: "R", name: "Relevance", questions: ["Does this answer what was asked?", "Is the content appropriate for the audience?", "Is the tone right?"] },
+  { letter: "E", name: "Equity", questions: ["Is the content inclusive?", "Are diverse perspectives represented?", "Could this disadvantage any group?"] },
+];
+
+// ── Utility Components ────────────────────────────────────────────────
+const BookCallout = ({ text }) => (
+  <div style={{
+    background: "linear-gradient(135deg, rgba(212,160,23,0.08), rgba(212,160,23,0.02))",
+    border: "1px solid rgba(212,160,23,0.25)",
+    borderLeft: "3px solid #D4A017",
+    borderRadius: 8,
+    padding: "14px 18px",
+    margin: "16px 0",
+    fontSize: 13,
+    lineHeight: 1.6,
+    color: "#BFA76A",
+  }}>
+    <span style={{ fontWeight: 700, fontSize: 11, textTransform: "uppercase", letterSpacing: 1.2, display: "block", marginBottom: 4, color: "#D4A017" }}>
+      📖 From the Book
+    </span>
+    {text}
+    <div style={{ marginTop: 8, fontSize: 11, opacity: 0.7, fontStyle: "italic" }}>
+      — AI-Ready: A Complete Workforce Guide © 2026 Dr. Rohan Jowallah
+    </div>
+  </div>
+);
+
+const ProgressRing = ({ value, max, size = 80, color = "#D4A017" }) => {
+  const pct = (value / max) * 100;
+  const r = (size - 8) / 2;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (pct / 100) * circ;
+  return (
+    <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={6} />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={6}
+        strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
+        style={{ transition: "stroke-dashoffset 0.8s ease" }} />
+      <text x={size/2} y={size/2} textAnchor="middle" dominantBaseline="central"
+        style={{ transform: "rotate(90deg)", transformOrigin: "center", fontSize: size * 0.28, fontWeight: 800, fill: "#fff", fontFamily: "'DM Sans', sans-serif" }}>
+        {Math.round(pct)}%
+      </text>
+    </svg>
+  );
+};
+
+// ── Main App ──────────────────────────────────────────────────────────
+function App() {
+  const [view, setView] = useState("home");
+  const [activeModule, setActiveModule] = useState(null);
+  const [assessmentAnswers, setAssessmentAnswers] = useState({});
+  const [showAssessmentResults, setShowAssessmentResults] = useState(false);
+  const [craftInputs, setCraftInputs] = useState({ C: "", R: "", A: "", F: "", T: "" });
+  const [acreChecks, setAcreChecks] = useState({});
+  const [activeCaseStudy, setActiveCaseStudy] = useState(0);
+  const [careStep, setCareStep] = useState(0);
+  const [fadeIn, setFadeIn] = useState(true);
+  const mainRef = useRef(null);
+
+  const navigate = useCallback((newView, extra) => {
+    setFadeIn(false);
+    setTimeout(() => {
+      setView(newView);
+      if (extra) extra();
+      setFadeIn(true);
+      if (mainRef.current) mainRef.current.scrollTop = 0;
+    }, 200);
+  }, []);
+
+  const totalAssessment = Object.values(assessmentAnswers).reduce((a, b) => a + b, 0);
+  const maxAssessment = READINESS_QUESTIONS.length * 5;
+
+  const getReadinessLevel = () => {
+    const pct = (totalAssessment / maxAssessment) * 100;
+    if (pct >= 80) return { level: "AI Ready", color: "#27AE60", msg: "You have strong AI foundations. Focus on advanced integration and leadership." };
+    if (pct >= 60) return { level: "Developing", color: "#D4A017", msg: "Good progress! Strengthen your weak areas and practice regularly." };
+    if (pct >= 40) return { level: "Emerging", color: "#E67E22", msg: "You're building awareness. Focus on hands-on practice with real work tasks." };
+    return { level: "Beginning", color: "#C0392B", msg: "Start with Module 1 foundations. Everyone begins somewhere — the key is starting." };
+  };
+
+  // ── Styles ──
+  const styles = {
+    app: {
+      minHeight: "100vh",       <div style={{
+          display: "inline-block", padding: "4px 14px", borderRadius: 20, marginBottom: 16,
+          background: "rgba(212,160,23,0.1)", border: "1px solid rgba(212,160,23,0.2)",
+          fontSize: 11, fontWeight: 600, color: "#D4A017", textTransform: "uppercase", letterSpacing: 0.8,
+        }}>
+          {icon} {title}
+        </div>
+      )}
+      {view === "moduleDetail" && activeModule && (
+        <div style={{ marginBottom: 16 }}>
+          <button onClick={() => navigate("explore")} style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.1)", color: "#fff", padding: "8px 16px", borderRadius: 4, cursor: "pointer", fontSize: 13 }}>
+            ← Back to Modules
+          </button>
+        </div>
+      )}
+      {(view === "home" || view === "explore" || view === "assessment" || view === "craft" || view === "acre" || view === "careFramework" || view === "caseStudies") && (
+        <div style={{ marginBottom: 20, paddingBottom: 0, borderBottom: "1px solid rgba(255,255,255,0.1)", paddingTop: 0 }}>
+          <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center", padding: "16px 0" }}>
+            {[ { id: "home", label: "Home" }, { id: "explore", label: "Explore Modules" }, { id: "assessment", label: "Readiness Check" }, { id: "craft", label: "CRAFT" }, { id: "acre", label: "ACRE Evaluator" }, { id: "careFramework", label: "CARE Framework" }, { id: "caseStudies", label: "Case Studies" }].map(tab => (
+              <button key={tab.id} onClick={() => navigate(tab.id)} style={{
+                background: view === tab.id ? "#D4A017" : "rgba(212,160,23,0.1)",
+                color: view === tab.id ? "#0B0D11" : "#D4A017",
+                border: "1px solid " + (view === tab.id ? "#D4A017" : "rgba(212,160,23,0.2)"),
+                padding: "8px 16px",
+                borderRadius: 4,
+                cursor: "pointer",
+                fontSize: 12,
+                fontWeight: 600,
+                transition: "all 0.3s ease",
+              }}>
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
+      <div style={{ opacity: fadeIn ? 1 : 0.5, transition: "opacity 0.4s ease" }} ref={mainRef}>
+        {view === "home" && (
+          <div>
+            <h1 style={{ fontSize: 42, fontWeight: 800, color: "#fff", marginBottom: 8, textAlign: "center", lineHeight: 1.2 }}>
+              AI-Ready
+            </h1>
+            <h2 style={{ fontSize: 20, color: "#D4A017", textAlign: "center", marginBottom: 20, fontWeight: 400, letterSpacing: 0.5 }}>
+              Your Interactive Companion to Workforce AI Mastery
+            </h2>
+            <BookCallout text="This app is a living complement to 'AI-Ready: A Complete Workforce Guide' — a comprehensive resource covering AI fundamentals, ethics, workplace integration, leadership, and society-wide implications. Use this interactive tool for self-assessment, practical frameworks, and case study analysis." />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24 }}>
+              <div style={{
+                background: "linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05))",
+                border: "1px solid rgba(212,160,23,0.15)",
+                borderRadius: 8,
+                padding: 20,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => e.target.style.borderColor = "#D4A017"} onMouseLeave={(e) => e.target.style.borderColor = "rgba(212,160,23,0.15)"} onClick={() => navigate("explore")}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>📚</div>
+                <h3 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Explore Modules</h3>
+                <p style={{ color: "#888", fontSize: 13, lineHeight: 1.5 }}>Learn the 5 core modules of AI-Ready — from foundations to leadership and societal impact.</p>
+              </div>
+              <div style={{
+                background: "linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05))",
+                border: "1px solid rgba(212,160,23,0.15)",
+                borderRadius: 8,
+                padding: 20,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => e.target.style.borderColor = "#D4A017"} onMouseLeave={(e) => e.target.style.borderColor = "rgba(212,160,23,0.15)"} onClick={() => navigate("assessment")}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>📊</div>
+                <h3 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Readiness Check</h3>
+                <p style={{ color: "#888", fontSize: 13, lineHeight: 1.5 }}>Assess your AI literacy across technical, critical, and integration dimensions.</p>
+              </div>
+              <div style={{
+                background: "linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05))",
+                border: "1px solid rgba(212,160,23,0.15)",
+                borderRadius: 8,
+                padding: 20,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => e.target.style.borderColor = "#D4A017"} onMouseLeave={(e) => e.target.style.borderColor = "rgba(212,160,23,0.15)"} onClick={() => navigate("craft")}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>🎯</div>
+                <h3 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8 }}>CRAFT Framework</h3>
+                <p style={{ color: "#888", fontSize: 13, lineHeight: 1.5 }}>Master structured prompting with the C.R.A.F.T. methodology — Context, Role, Action, Format, Threshold.</p>
+              </div>
+              <div style={{
+                background: "linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05))",
+                border: "1px solid rgba(212,160,23,0.15)",
+                borderRadius: 8,
+                padding: 20,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => e.target.style.borderColor = "#D4A017"} onMouseLeave={(e) => e.target.style.borderColor = "rgba(212,160,23,0.15)"} onClick={() => navigate("acre")}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>✓</div>
+                <h3 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8 }}>ACRE Evaluator</h3>
+                <p style={{ color: "#888", fontSize: 13, lineHeight: 1.5 }}>Evaluate AI outputs for Accuracy, Completeness, Relevance, and Equity in under 2 minutes.</p>
+              </div>
+              <div style={{
+                background: "linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05))",
+                border: "1px solid rgba(212,160,23,0.15)",
+                borderRadius: 8,
+                padding: 20,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => e.target.style.borderColor = "#D4A017"} onMouseLeave={(e) => e.target.style.borderColor = "rgba(212,160,23,0.15)"} onClick={() => navigate("careFramework")}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>🤝</div>
+                <h3 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8 }}>CARE Framework</h3>
+                <p style={{ color: "#888", fontSize: 13, lineHeight: 1.5 }}>Navigate AI ethics with Consent, Accountability, Rights, and Equity — the CARE framework for responsible AI use.</p>
+              </div>
+              <div style={{
+                background: "linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.05))",
+                border: "1px solid rgba(212,160,23,0.15)",
+                borderRadius: 8,
+                padding: 20,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => e.target.style.borderColor = "#D4A017"} onMouseLeave={(e) => e.target.style.borderColor = "rgba(212,160,23,0.15)"} onClick={() => navigate("caseStudies")}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>💼</div>
+                <h3 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 8 }}>Case Studies</h3>
+                <p style={{ color: "#888", fontSize: 13, lineHeight: 1.5 }}>Explore 8 real-world scenarios across healthcare, retail, finance, and other industries.</p>
+              </div>
+            </div>
+          </div>
+        )}
+        {view === "explore" && (
+          <div>
+            <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 20, textAlign: "center" }}>5 Core Modules</h2>
+            {MODULES.map((mod) => (
+              <div key={mod.id} style={{
+                background: "linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))",
+                border: "1px solid rgba(212,160,23,0.1)",
+                borderLeft: "4px solid " + mod.color,
+                borderRadius: 8,
+                padding: 20,
+                marginBottom: 20,
+                cursor: "pointer",
+                transition: "all 0.3s ease",
+              }} onMouseEnter={(e) => { e.currentTarget.style.borderLeftColor = mod.color; e.currentTarget.style.background = "linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03))"; }} onMouseLeave={(e) => { e.currentTarget.style.borderLeftColor = mod.color; e.currentTarget.style.background = "linear-gradient(135deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))"; }} onClick={() => navigate("moduleDetail", () => setActiveModule(mod))}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 12 }}>
+                  <div>
+                    <div style={{ fontSize: 24, marginBottom: 8 }}>{mod.icon}</div>
+                    <h3 style={{ color: "#fff", fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{mod.title}</h3>
+                    <p style={{ color: "#888", fontSize: 13, marginBottom: 8 }}>{mod.duration} • Weeks {mod.weeks}</p>
+                  </div>
+                  <div style={{ fontSize: 24, opacity: 0.3 }}>→</div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
+                  {mod.units.map((unit, idx) => (
+                    <div key={idx} style={{ background: "rgba(0,0,0,0.2)", border: "1px solid " + mod.color + "40", borderRadius: 4, padding: "8px 12px", fontSize: 12, color: "#aaa" }}>
+                      {unit}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}</p>
+
+      {!showAssessmentResults ? (
+        <>
+          {READINESS_QUESTIONS.map((q) => {
+            const domainColor = q.domain === "Technical Fluency" ? "#2980B9" : q.domain === "Critical Awareness" ? "#C0392B" : "#27AE60";
+            const currentValue = assessmentAnswers[q.id] || 0;
+            return (
+              <div key={q.id} style={{ marginBottom: 20, background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8, padding: 16 }}>
+                <div style={{ marginBottom: 4, fontSize: 11, fontWeight: 600, color: domainColor, textTransform: "uppercase", letterSpacing: 0.8 }}>
+                  {q.domain}
+                </div>
+                <p style={{ color: "#fff", fontSize: 14, fontWeight: 500, marginBottom: 12, lineHeight: 1.5 }}>{q.text}</p>
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  {[1, 2, 3, 4, 5].map((val) => (
+                    <button key={val} onClick={() => setAssessmentAnswers({...assessmentAnswers, [q.id]: val})} style={{
+                      background: currentValue >= val ? domainColor : "rgba(255,255,255,0.1)",
+                      border: "1px solid " + (currentValue >= val ? domainColor : "rgba(255,255,255,0.2)"),
+                      color: "#fff",
+                      width: 40,
+                      height: 40,
+                      borderRadius: 4,
+                      cursor: "pointer",
+                      fontWeight: 600,
+                      transition: "all 0.2s ease",
+                    }}>
+                      {val}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </>
+      ) : (
+        <div>
+          <div style={{ textAlign: "center", marginBottom: 30 }}>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
+              <ProgressRing value={totalAssessment} max={maxAssessment} size={120} color={getReadinessLevel().color} />
+            </div>
+            <h3 style={{ color: getReadinessLevel().color, fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
+              {getReadinessLevel().level}
+            </h3>
+            <p style={{ color: "#aaa", fontSize: 14, lineHeight: 1.6, maxWidth: 500, margin: "0 auto" }}>
+              {getReadinessLevel().msg}
+            </p>
+          </div>
+
+          <div style={{ marginBottom: 20 }}>
+            <h4 style={{ color: "#D4A017", fontSize: 14, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>Score by Domain</h4>
+            {["Technical Fluency", "Critical Awareness", "Professional Integration"].map((domain) => {
+              const domainQuestions = READINESS_QUESTIONS.filter(q => q.domain === domain);
+              const domainScore = domainQuestions.reduce((sum, q) => sum + (assessmentAnswers[q.id] || 0), 0);
+              const domainMax = domainQuestions.length * 5;
+              const domainPct = (domainScore / domainMax) * 100;
+              return (
+                <div key={domain} style={{ marginBottom: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
+                    <span style={{ color: "#fff", fontSize: 13, fontWeight: 500 }}>{domain}</span>
+                    <span style={{ color: "#D4A017", fontSize: 13, fontWeight: 600 }}>{domainScore}/{domainMax}</span>
+                  </div>
+                  <div style={{ height: 8, background: "rgba(255,255,255,0.1)", borderRadius: 4, overflow: "hidden" }}>
+                    <div style={{ height: "100%", background: "linear-gradient(90deg, #D4A017, #C0392B)", width: domainPct + "%", transition: "width 0.8s ease" }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div style={{ marginTop: 20, textAlign: "center" }}>
+        <button onClick={() => { if (showAssessmentResults) { setAssessmentAnswers({}); setShowAssessmentResults(false); } else { setShowAssessmentResults(true); } }} style={{
+          background: "#D4A017",
+          color: "#0B0D11",
+          border: "none",
+          padding: "12px 28px",
+          borderRadius: 6,
+          fontWeight: 600,
+          cursor: "pointer",
+          fontSize: 14,
+          transition: "opacity 0.2s ease",
+        }} onMouseEnter={(e) => e.target.style.opacity = 0.8} onMouseLeave={(e) => e.target.style.opacity = 1}>
+          {showAssessmentResults ? "Reset & Retake" : "View Results"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const CraftSection = () => {
+  const [selectedElement, setSelectedElement] = useState(null);
+  return (
+    <div>
+      <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 20, textAlign: "center" }}>CRAFT Framework</h2>
+      <BookCallout text="The CRAFT methodology transforms vague requests into structured, high-value prompts. Each element builds on the previous, creating a complete context for the AI to provide consistent, targeted outputs." />
+      
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12, marginBottom: 24 }}>
+        {CRAFT_ELEMENTS.map((elem, idx) => (
+          <div key={idx} onClick={() => setSelectedElement(selectedElement === idx ? null : idx)} style={{
+            background: selectedElement === idx ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.2)",
+            border: "2px solid " + (selectedElement === idx ? elem.color : "rgba(255,255,255,0.1)"),
+            borderRadius: 8,
+            padding: 16,
+            cursor: "pointer",
+            transition: "all 0.3s ease",
+          }}>
+            <div style={{ fontSize: 24, fontWeight: 800, color: elem.color, marginBottom: 8 }}>{elem.letter}</div>
+            <h4 style={{ color: "#fff", fontSize: 13, fontWeight: 600 }}>{elem.name}</h4>
+            <p style={{ color: "#888", fontSize: 11, marginTop: 4, lineHeight: 1.4 }}>{elem.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      {selectedElement !== null && (
+        <div style={{
+          background: "linear-gradient(135deg, rgba(" + CRAFT_ELEMENTS[selectedElement].color.match(/ww/g).map(x => parseInt(x, 16)).join(", ") + ", 0.1), rgba(" + CRAFT_ELEMENTS[selectedElement].color.match(/ww/g).map(x => parseInt(x, 16)).join(", ") + ", 0.05))",
+          border: "1px solid " + CRAFT_ELEMENTS[selectedElement].color + "40",
+          borderRadius: 8,
+          padding: 20,
+          marginBottom: 20,
+        }}>
+          <h4 style={{ color: CRAFT_ELEMENTS[selectedElement].color, fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{CRAFT_ELEMENTS[selectedElement].name}</h4>
+          <p style={{ color: "#aaa", fontSize: 13, marginBottom: 12, lineHeight: 1.6 }}>{CRAFT_ELEMENTS[selectedElement].desc}</p>
+          <textarea value={craftInputs[CRAFT_ELEMENTS[selectedElement].letter]} onChange={(e) => setCraftInputs({...craftInputs, [CRAFT_ELEMENTS[selectedElement].letter]: e.target.value})} placeholder={CRAFT_ELEMENTS[selectedElement].placeholder} style={{
+            width: "100%",
+            height: 120,
+            background: "rgba(0,0,0,0.3)",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: 4,
+            color: "#fff",
+            padding: 12,
+            fontSize: 13,
+            fontFamily: "inherit",
+            resize: "vertical",
+          }} />
+        </div>
+      )}
+
+      <div style={{ background: "linear-gradient(135deg, rgba(212,160,23,0.08), rgba(212,160,23,0.02))", border: "1px solid rgba(212,160,23,0.25)", borderRadius: 8, padding: 16, marginTop: 20 }}>
+        <h4 style={{ color: "#D4A017", fontSize: 13, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>Your Complete Prompt</h4>
+        <div style={{ background: "rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 4, padding: 12, color: "#aaa", fontSize: 13, lineHeight: 1.6, fontFamily: "monospace", minHeight: 80 }}>
+          {Object.values(craftInputs).some(v => v.trim()) ? Object.values(craftInputs).filter(v => v.trim()).join(" ") : "Fill in the fields above to see your complete, structured prompt..."}
+        </div>
+      </div>
+    </div>
+  );
+};  };
+
+  const renderAcre = () => {
+    const totalChecks = ACRE_CRITERIA.reduce((a, c) => a + c.questions.length, 0);
+    const doneChecks = Object.values(acreChecks).filter(v => v).length;
+    return (
+      <div>
+        <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 20, textAlign: "center" }}>ACRE Evaluator</h2>
+        <BookCallout text="The ACRE framework is a rapid, 2-minute evaluation protocol for AI outputs. Check Accuracy, Completeness, Relevance, and Equity before using any AI-generated content in real work. This framework prevents errors, biases, and oversights." />
+        
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <ProgressRing value={doneChecks} max={totalChecks} size={100} color="#27AE60" />
+        </div>
+
+        {ACRE_CRITERIA.map((criterion) => (
+          <div key={criterion.letter} style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 8, padding: 16, marginBottom: 16 }}>
+            <h4 style={{ color: "#fff", fontSize: 16, fontWeight: 600, marginBottom: 12 }}>
+              <span style={{ color: criterion.letter === "A" ? "#27AE60" : criterion.letter === "C" ? "#D4A017" : criterion.letter === "R" ? "#2980B9" : "#C0392B", fontWeight: 800, marginRight: 8 }}>
+                {criterion.letter}
+              </span>
+              {criterion.name}
+            </h4>
+            {criterion.questions.map((q, idx) => {
+              const checkKey = criterion.letter + "_" + idx;
+              return (
+                <div key={idx} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginBottom: 12, background: acreChecks[checkKey] ? "rgba(39, 174, 96, 0.1)" : "rgba(0,0,0,0.2)", padding: 12, borderRadius: 4 }}>
+                  <input type="checkbox" checked={acreChecks[checkKey] || false} onChange={(e) => setAcreChecks({...acreChecks, [checkKey]: e.target.checked})} style={{ marginTop: 2 }} />
+                  <label style={{ color: "#aaa", fontSize: 13, cursor: "pointer", flex: 1, lineHeight: 1.5 }}>{q}</label>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+
+        <div style={{ background: "rgba(39, 174, 96, 0.15)", border: "1px solid rgba(39, 174, 96, 0.3)", borderRadius: 8, padding: 16, marginTop: 20 }}>
+          <h4 style={{ color: "#27AE60", fontSize: 13, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>Recommendation</h4>
+          <p style={{ color: "#aaa", fontSize: 13, lineHeight: 1.6 }}>
+            {doneChecks === totalChecks ? "✓ All ACRE criteria have been evaluated. This output has passed evaluation. Proceed with confidence." : doneChecks >= totalChecks * 0.75 ? "Most criteria evaluated. Consider completing remaining checks for thoroughness." : doneChecks >= totalChecks * 0.5 ? "Halfway through evaluation. Continue checking to assess overall quality." : "Begin systematically evaluating each criterion. Take about 2 minutes per AI output."}
+          </p>
+        </div>
+      </div>
+    );
+  };
+
+  const renderCareFramework = () => {
+    const careSteps = [
+      { letter: "C", name: "Consent", desc: "Have you consented to this AI use? Will the AI use your data? Are you informed?", tips: ["Know how your inputs are used", "Understand data retention policies", "Opt-out when possible"] },
+      { letter: "A", name: "Accountability", desc: "Is someone responsible for outcomes? Does the AI disclose its limitations?", tips: ["Understand who is liable for errors", "Know the AI's accuracy/limitations", "Document decisions made with AI"] },
+      { letter: "R", name: "Rights", desc: "Can you challenge, correct, or opt-out? Do you have data access?", tips: ["Know your right to explanation", "Verify data accuracy rights", "Understand portability options"] },
+      { letter: "E", name: "Equity", desc: "Does the AI treat all users fairly? Are underrepresented groups protected?", tips: ["Check for bias across demographics", "Verify diverse data representation", "Evaluate accessibility"] },
+    ];
+
+    return (
+      <div>
+        <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 20, textAlign: "center" }}>CARE Framework</h2>
+        <BookCallout text="The CARE Framework—Consent, Accountability, Rights, Equity—is your guide to ethical AI use and decision-making. Use CARE when evaluating whether an AI deployment is responsible, when building organizational AI policy, and when advocating for worker and user protections." />
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16, marginBottom: 24 }}>
+          {careSteps.map((step, idx) => (
+            <div key={idx} onClick={() => setCareStep(careStep === idx ? -1 : idx)} style={{
+              background: careStep === idx ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.2)",
+              border: "2px solid " + (careStep === idx ? (step.letter === "C" ? "#D4A017" : step.letter === "A" ? "#2980B9" : step.letter === "R" ? "#27AE60" : "#C0392B") : "rgba(255,255,255,0.1)"),
+              borderRadius: 8,
+              padding: 16,
+              cursor: "pointer",
+              transition: "all 0.3s ease",
+            }}>
+              <div style={{ fontSize: 28, fontWeight: 800, color: step.letter === "C" ? "#D4A017" : step.letter === "A" ? "#2980B9" : step.letter === "R" ? "#27AE60" : "#C0392B", marginBottom: 8 }}>{step.letter}</div>
+              <h4 style={{ color: "#fff", fontSize: 14, fontWeight: 600 }}>{step.name}</h4>
+              <p style={{ color: "#888", fontSize: 12, marginTop: 4, lineHeight: 1.4 }}>{step.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        {careStep >= 0 && (
+          <div style={{
+            background: "linear-gradient(135deg, rgba(" + (careSteps[careStep].letter === "C" ? "212,160,23" : careSteps[careStep].letter === "A" ? "41,128,185" : careSteps[careStep].letter === "R" ? "39,174,96" : "192,57,43") + ", 0.1), rgba(" + (careSteps[careStep].letter === "C" ? "212,160,23" : careSteps[careStep].letter === "A" ? "41,128,185" : careSteps[careStep].letter === "R" ? "39,174,96" : "192,57,43") + ", 0.05))",
+            border: "1px solid " + (careSteps[careStep].letter === "C" ? "#D4A017" : careSteps[careStep].letter === "A" ? "#2980B9" : careSteps[careStep].letter === "R" ? "#27AE60" : "#C0392B") + "40",
+            borderRadius: 8,
+            padding: 20,
+            marginBottom: 20,
+          }}>
+            <h4 style={{ color: careSteps[careStep].letter === "C" ? "#D4A017" : careSteps[careStep].letter === "A" ? "#2980B9" : careSteps[careStep].letter === "R" ? "#27AE60" : "#C0392B", fontSize: 15, fontWeight: 600, marginBottom: 8 }}>{careSteps[careStep].name}</h4>
+            <p style={{ color: "#aaa", fontSize: 13, marginBottom: 12, lineHeight: 1.6 }}>{careSteps[careStep].desc}</p>
+            <ul style={{ listStyle: "none", padding: 0 }}>
+              {careSteps[careStep].tips.map((tip, idx) => (
+                <li key={idx} style={{ color: "#aaa", fontSize: 13, marginBottom: 8, paddingLeft: 20, position: "relative", lineHeight: 1.5 }}>
+                  <span style={{ position: "absolute", left: 0, color: careSteps[careStep].letter === "C" ? "#D4A017" : careSteps[careStep].letter === "A" ? "#2980B9" : careSteps[careStep].letter === "R" ? "#27AE60" : "#C0392B" }}>✓</span>
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderCaseStudies = () => {
+    return (
+      <div>
+        <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 20, textAlign: "center" }}>Case Studies in AI Ethics</h2>
+        <BookCallout text="These scenarios—drawn from real-world AI deployments—illustrate the difference between technical correctness and ethical responsibility. For each case, ask: Who benefits? Who is harmed? What human oversight is missing?" />
+        
+        <div style={{ display: "flex", gap: 8, marginBottom: 20, justifyContent: "center", flexWrap: "wrap" }}>
+          {CASE_STUDIES.map((_, idx) => (
+            <button key={idx} onClick={() => setActiveCaseStudy(idx)} style={{
+              background: activeCaseStudy === idx ? "#D4A017" : "rgba(212,160,23,0.1)",
+              color: activeCaseStudy === idx ? "#0B0D11" : "#D4A017",
+              border: "1px solid " + (activeCaseStudy === idx ? "#D4A017" : "rgba(212,160,23,0.2)"),
+              padding: "6px 12px",
+              borderRadius: 4,
+              cursor: "pointer",
+              fontSize: 11,
+              fontWeight: 600,
+              transition: "all 0.3s ease",
+            }}>
+              {idx + 1}
+            </button>
+          ))}
+        </div>
+
+        {CASE_STUDIES[activeCaseStudy] && (
+          <div style={{
+            background: "linear-gradient(135deg, rgba(212,160,23,0.08), rgba(212,160,23,0.02))",
+            border: "1px solid rgba(212,160,23,0.25)",
+            borderLeft: "3px solid #D4A017",
+            borderRadius: 8,
+            padding: 20,
+          }}>
+            <div style={{ marginBottom: 16 }}>
+              <h3 style={{ color: "#fff", fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{CASE_STUDIES[activeCaseStudy].title}</h3>
+              <p style={{ color: "#D4A017", fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.8 }}>{CASE_STUDIES[activeCaseStudy].industry}</p>
+            </div>
+            <div style={{ marginBottom: 16, padding: 12, background: "rgba(0,0,0,0.3)", borderRadius: 4 }}>
+              <p style={{ color: "#aaa", fontSize: 14, lineHeight: 1.8 }}>{CASE_STUDIES[activeCaseStudy].scenario}</p>
+            </div>
+            <div>
+              <p style={{ color: "#888", fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 8 }}>Critical Question</p>
+              <p style={{ color: "#fff", fontSize: 14, lineHeight: 1.6, fontStyle: "italic" }}>"{CASE_STUDIES[activeCaseStudy].question}"</p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div style={styles.app}>
+      <div style={styles.container}>, border: "1px solid rgba(255,255,255,0.04)",
+            fontSize: 14, lineHeight: 1.8, color: "#C8C2B6",
+          }}>
+            {cs.scenario}
+          </div>
+          <div style={{
+            padding: 12, marginTop: 12, background: "rgba(212,160,23,0.08)",
+            borderLeft: "2px solid #D4A017", borderRadius: 0, color: "#D4A017",
+          }}>
+            <strong>Question: </strong>{cs.question}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+{view === "moduleDetail" && activeModule && (
+  <div>
+    <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+      <span>{activeModule.icon}</span> {activeModule.title}
+    </h2>
+    <p style={{ color: "#888", marginBottom: 20, fontSize: 14 }}>{activeModule.duration} • Weeks {activeModule.weeks}</p>
+    <BookCallout text={activeModule.bookRef} />
+    <h3 style={{ color: "#D4A017", fontSize: 18, fontWeight: 700, marginTop: 24, marginBottom: 16 }}>Key Takeaways</h3>
+    {activeModule.keyTakeaways.map((ta, idx) => (
+      <div key={idx} style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(212,160,23,0.1)", borderRadius: 6, padding: 14, marginBottom: 12, paddingLeft: 16, borderLeft: "3px solid " + activeModule.color }}>
+        <p style={{ color: "#aaa", fontSize: 13, lineHeight: 1.7 }}>{ta}</p>
+      </div>
+    ))}
+  </div>
+)}
+
+{view === "assessment" && (
+  <div>
+    <h2 style={{ color: "#fff", fontSize: 28, fontWeight: 700, marginBottom: 8, textAlign: "center" }}>AI Readiness Self-Assessment</h2>
+    <p style={{ textAlign: "center", color: "#888", marginBottom: 20, fontSize: 13 }}>Rate yourself on each statement from 1 (Strongly Disagree) to 5 (Strongly Agree)</p>
+    <BookCallout text="This assessment measures your readiness across three dimensions: Technical Fluency (can you use AI tools?), Critical Awareness (can you spot bias and risks?), and Professional Integration (are you using AI in real work?). No question is a judgment — this is for your own reflection." />
+
+      {view === "craft" && <CraftSection />}
+
+      {view === "acre" && renderAcre()}
+
+      {view === "careFramework" && renderCareFramework()}
+
+      {view === "caseStudies" && renderCaseStudies()}
+      </div>
+    )}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
